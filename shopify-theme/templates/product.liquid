@@ -1,0 +1,22 @@
+<section class="band inner"><div class="wrap">
+  <div class="pp">
+    {%- if product.featured_image -%}
+      {{ product.featured_image | image_url: width: 1000 | image_tag: loading: 'lazy', alt: product.title }}
+    {%- endif -%}
+    <div class="panel">
+      <h1>{{ product.title }}</h1>
+      {%- assign v = product.selected_or_first_available_variant -%}
+      <div class="price">{{ v.price | money_without_trailing_zeros }} <small>+ GST</small></div>
+      <div class="rte muted">{{ product.description }}</div>
+      {%- form 'product', product -%}
+        <input type="hidden" name="id" value="{{ v.id }}">
+        <label for="qty">Quantity</label>
+        <input class="field" id="qty" type="number" name="quantity" value="1" min="1" max="10">
+        <div class="row">
+          <button class="btn" type="submit"{% unless v.available %} disabled{% endunless %}>{% if v.available %}Add to cart{% else %}Sold out{% endif %}</button>
+        </div>
+      {%- endform -%}
+      <p class="note"><a href="{{ routes.root_url }}#tickets">Back to all tickets</a></p>
+    </div>
+  </div>
+</div></section>

@@ -1,0 +1,52 @@
+{
+  "sections": {
+    "hero": {
+      "type": "nye-hero",
+      "blocks": {
+        "h1": { "type": "highlight", "settings": { "icon": "food", "title": "Unlimited food & drinks", "text": "All night, all included" } },
+        "h2": { "type": "highlight", "settings": { "icon": "spark", "title": "Cracker show", "text": "Light up the sky at midnight" } },
+        "h3": { "type": "highlight", "settings": { "icon": "camera", "title": "Photo booth", "text": "Take home the memories" } },
+        "h4": { "type": "highlight", "settings": { "icon": "dj", "title": "Live DJ", "text": "Romantic, house and techno" } },
+        "h5": { "type": "highlight", "settings": { "icon": "lantern", "title": "Lantern wish ceremony", "text": "A collective wish for 2027" } },
+        "h6": { "type": "highlight", "settings": { "icon": "heart", "title": "Wish wall", "text": "Pin your hopes for the year" } },
+        "h7": { "type": "highlight", "settings": { "icon": "tattoo", "title": "Temporary tattoo stall", "text": "Glam up for the night" } }
+      },
+      "block_order": ["h1", "h2", "h3", "h4", "h5", "h6", "h7"],
+      "settings": {}
+    },
+    "tickets": {
+      "type": "nye-tickets",
+      "blocks": {
+        "couple": { "type": "ticket", "settings": { "product": "couple-ticket", "title": "Couple", "description": "Entry for two. Love notes, the couple wish and the midnight kiss.", "fallback_price": "₹3,999", "max": 10 } },
+        "girls": { "type": "ticket", "settings": { "product": "single-girls-ticket", "title": "Single Girls", "description": "Entry for one woman. 12 grapes, the lucky shot and the wish wall.", "fallback_price": "₹1,599", "max": 10 } },
+        "stag": { "type": "ticket", "settings": { "product": "stag-ticket", "title": "Stag", "description": "Entry for one man. Full access to the party and all inclusions.", "fallback_price": "₹3,599", "max": 10 } },
+        "vip": { "type": "ticket", "settings": { "product": "vip-with-rooms-ticket", "title": "VIP with Rooms", "description": "Couple entry (2 guests) with VIP access, VIP lanterns and a room to stay the night.", "fallback_price": "₹8,999", "max": 5, "badge": "Limited", "vip": true } }
+      },
+      "block_order": ["couple", "girls", "stag", "vip"],
+      "settings": {}
+    },
+    "experience": {
+      "type": "nye-experience",
+      "blocks": {
+        "c": { "type": "card", "settings": { "title": "For couples", "items": "<ul><li>Share a love note</li><li>Make a wish together for 2027</li><li>The midnight kiss to seal your love</li></ul>" } },
+        "s": { "type": "card", "settings": { "title": "For singles", "items": "<ul><li>Eat 12 grapes at midnight</li><li>Make a wish for love</li><li>The lucky shot</li><li>Write your 2027 goals: success, money, love</li></ul>" } }
+      },
+      "block_order": ["c", "s"],
+      "settings": {}
+    },
+    "info": {
+      "type": "nye-info",
+      "blocks": {
+        "when": { "type": "item", "settings": { "title": "When", "text": "<p>Thursday, 31 December 2026, from 8 PM till late.</p>" } },
+        "where": { "type": "item", "settings": { "title": "Where", "text": "<p>6th Floor, Sekaran Mall, Chennai.</p>" } },
+        "entry": { "type": "item", "settings": { "title": "Entry", "text": "<p>ID proof is mandatory for every guest. Single Girls tickets are for women only; Stag is single male entry. Couple and VIP tickets admit two.</p>" } },
+        "dress": { "type": "item", "settings": { "title": "Dress code", "text": "<p>Party glam.</p>" } },
+        "q": { "type": "item", "settings": { "title": "Questions?", "text": "<p>Call <a href=\"tel:+916380756553\">6380756553</a></p>" } },
+        "terms": { "type": "item", "settings": { "title": "Terms", "text": "<p>No refunds. Terms and conditions apply. Subject to government norms.</p>" } }
+      },
+      "block_order": ["when", "where", "entry", "dress", "q", "terms"],
+      "settings": {}
+    }
+  },
+  "order": ["hero", "tickets", "experience", "info"]
+}

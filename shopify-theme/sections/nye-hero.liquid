@@ -1,0 +1,62 @@
+<header class="hero" id="top">
+  <div class="sky" data-sky aria-hidden="true"></div>
+  <div class="in band wrap" style="padding-bottom:0">
+    <div class="kick">{{ section.settings.kicker }}</div>
+    <h1>{{ section.settings.title }}<span class="script">{{ section.settings.script }}</span></h1>
+    <p class="tag">{{ section.settings.tagline }}</p>
+    <div class="facts">
+      {%- for i in (1..3) -%}
+        {%- assign key = 'chip_' | append: i -%}
+        {%- if section.settings[key] != blank %}<span class="chip">{{ section.settings[key] }}</span>{% endif -%}
+      {%- endfor -%}
+    </div>
+    {%- if section.blocks.size > 0 -%}
+    <div class="hl" aria-label="Highlights">
+      {%- for block in section.blocks -%}
+        <div {{ block.shopify_attributes }}>{% render 'nye-icon', name: block.settings.icon %}<b>{{ block.settings.title }}</b><span>{{ block.settings.text }}</span></div>
+      {%- endfor -%}
+    </div>
+    {%- endif -%}
+    {%- if section.settings.show_countdown -%}
+    <div class="cd" data-countdown="{{ section.settings.countdown_utc }}" aria-label="Countdown to the party">
+      <div><b data-d>–</b><span>days</span></div><div><b data-h>–</b><span>hours</span></div><div><b data-m>–</b><span>mins</span></div><div><b data-s>–</b><span>secs</span></div>
+    </div>
+    {%- endif -%}
+  </div>
+</header>
+{% schema %}
+{
+  "name": "NYE hero",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Kicker", "default": "The Sira Entertainments presents · New Year's Eve 2027" },
+    { "type": "text", "id": "title", "label": "Title", "default": "Love, Luck &" },
+    { "type": "text", "id": "script", "label": "Script word", "default": "Lanterns" },
+    { "type": "textarea", "id": "tagline", "label": "Tagline", "default": "The NYE party: a night of wishes, connections and new beginnings. Come single, come taken. Leave with a memory." },
+    { "type": "text", "id": "chip_1", "label": "Fact 1", "default": "Thu, 31 Dec 2026" },
+    { "type": "text", "id": "chip_2", "label": "Fact 2", "default": "8 PM till late" },
+    { "type": "text", "id": "chip_3", "label": "Fact 3", "default": "6th Floor, Sekaran Mall, Chennai" },
+    { "type": "checkbox", "id": "show_countdown", "label": "Show countdown", "default": true },
+    { "type": "text", "id": "countdown_utc", "label": "Countdown target (UTC, ISO format)", "info": "8 PM IST on 31 Dec 2026 is 2026-12-31T14:30:00Z", "default": "2026-12-31T14:30:00Z" }
+  ],
+  "blocks": [
+    {
+      "type": "highlight",
+      "name": "Highlight",
+      "settings": [
+        { "type": "select", "id": "icon", "label": "Icon", "default": "food", "options": [
+          { "value": "food", "label": "Food & drinks" },
+          { "value": "spark", "label": "Cracker show" },
+          { "value": "camera", "label": "Camera" },
+          { "value": "dj", "label": "Headphones" },
+          { "value": "lantern", "label": "Lantern" },
+          { "value": "heart", "label": "Wish wall" },
+          { "value": "tattoo", "label": "Tattoo" }
+        ] },
+        { "type": "text", "id": "title", "label": "Title", "default": "Highlight" },
+        { "type": "text", "id": "text", "label": "Text" }
+      ]
+    }
+  ],
+  "presets": [ { "name": "NYE hero" } ]
+}
+{% endschema %}

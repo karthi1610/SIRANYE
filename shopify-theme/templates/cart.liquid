@@ -1,0 +1,27 @@
+<section class="band inner"><div class="wrap">
+  <h1>Your booking</h1>
+  {%- if cart.item_count > 0 -%}
+    <form action="{{ routes.cart_url }}" method="post" class="panel">
+      <table class="ct">
+        <thead><tr><th>Ticket</th><th>Qty</th><th>Amount</th></tr></thead>
+        <tbody>
+          {%- for item in cart.items -%}
+            <tr>
+              <td>{{ item.product.title }}</td>
+              <td><input type="number" name="updates[]" id="u-{{ item.key }}" value="{{ item.quantity }}" min="0" aria-label="Quantity for {{ item.product.title | escape }}"></td>
+              <td>{{ item.final_line_price | money_without_trailing_zeros }}</td>
+            </tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+      <p class="muted">Subtotal <b>{{ cart.total_price | money_without_trailing_zeros }}</b>. GST is added at checkout. No refunds.</p>
+      <div class="row">
+        <button class="btn ghost" type="submit" name="update">Update</button>
+        <button class="btn" type="submit" name="checkout">Checkout</button>
+      </div>
+    </form>
+  {%- else -%}
+    <p class="muted">No tickets yet.</p>
+    <a class="btn link" href="{{ routes.root_url }}#tickets">Pick your tickets</a>
+  {%- endif -%}
+</div></section>

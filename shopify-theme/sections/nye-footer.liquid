@@ -1,0 +1,13 @@
+<footer class="band"><div class="wrap">
+  <span>{{ section.settings.left }}</span>
+  <span>{{ section.settings.right }}</span>
+</div></footer>
+{% schema %}
+{
+  "name": "NYE footer",
+  "settings": [
+    { "type": "text", "id": "left", "label": "Left text", "default": "Promoted by The Sira Entertainments" },
+    { "type": "text", "id": "right", "label": "Right text", "default": "Tickets also on BookMyShow, District and Clubbin" }
+  ]
+}
+{% endschema %}
