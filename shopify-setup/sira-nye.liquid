@@ -143,7 +143,7 @@ body.sira-has-bar{padding-bottom:84px}
           {%- if block.settings.badge != blank %}<span class="s-badge">{{ block.settings.badge }}</span>{% endif %}
           <h3>{{ tname }}</h3>
           <div class="s-price">
-            {%- if v -%}{{ v.price | money_without_trailing_zeros }}{%- else -%}{{ block.settings.fallback_price }}{%- endif %}
+            {%- if v -%}{{ v.price | money_without_trailing_zeros | replace: 'Rs. ', '₹' | replace: 'Rs.', '₹' | replace: 'Rs ', '₹' | replace: 'INR ', '₹' }}{%- else -%}{{ block.settings.fallback_price }}{%- endif %}
             <small>+ GST</small>
           </div>
           <p>{{ desc }}</p>
@@ -165,7 +165,7 @@ body.sira-has-bar{padding-bottom:84px}
   </div></div>
 
   <div class="s-bar" data-bar><div class="s-wrap">
-    <div class="s-sum"><b data-bar-total>{{ 0 | money_without_trailing_zeros }}</b><span data-bar-sub>No tickets selected</span></div>
+    <div class="s-sum"><b data-bar-total>₹0</b><span data-bar-sub>No tickets selected</span></div>
     <button class="s-btn" type="button" data-go disabled>{{ section.settings.button }}</button>
   </div></div>
 

@@ -1,0 +1,59 @@
+{%- comment -%} Sira header: same look as the original NYE site, with a logo. Styles are scoped to .sira-hd. {%- endcomment -%}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .section-sira-header{position:sticky;top:0;z-index:30}
+  .sira-hd{background:#0e0710e6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid #ffffff12;font:16px/1.55 Jost,system-ui,sans-serif;letter-spacing:normal}
+  .sira-hd *{box-sizing:border-box}
+  .sira-hd__in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);flex-wrap:nowrap}
+  .sira-hd__brand{min-width:0;display:flex;align-items:center;gap:12px;margin-right:auto;text-decoration:none;color:#ffd98a;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:17px;line-height:1.1}
+  .sira-hd__brand img{display:block;height:auto;max-height:64px;width:var(--sira-logo-w,120px);object-fit:contain}
+  .sira-hd__links{display:flex;gap:18px;flex-wrap:wrap}
+  .sira-hd__links a{color:#c9b3b8;text-decoration:none;font-size:15px}
+  .sira-hd__links a:hover{color:#f8ece4}
+  .sira-hd__btn{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;background:linear-gradient(180deg,#ffd98a,#f5b942);color:#2a1204;box-shadow:0 6px 24px #f5b94240}
+  .sira-hd a:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+  @media(max-width:700px){.sira-hd__links{display:none}.sira-hd__brand img{max-height:48px;width:auto;max-width:min(var(--sira-logo-w,120px),45vw)}.sira-hd__brand.has-logo span{display:none}.sira-hd__btn{white-space:nowrap;flex:none}}
+</style>
+{%- liquid
+  if template.name == 'index'
+    assign base = ''
+  else
+    assign base = routes.root_url
+  endif
+-%}
+<header class="sira-hd" style="--sira-logo-w:{{ section.settings.logo_width }}px">
+  <div class="sira-hd__in">
+    <a class="sira-hd__brand{% if section.settings.logo != blank %} has-logo{% endif %}" href="{{ routes.root_url }}">
+      {%- if section.settings.logo != blank -%}
+        {{ section.settings.logo | image_url: width: 480 | image_tag: alt: section.settings.brand, loading: 'eager' }}
+      {%- endif -%}
+      {%- if section.settings.logo == blank or section.settings.show_brand -%}
+        <span>{{ section.settings.brand }}</span>
+      {%- endif -%}
+    </a>
+    <nav class="sira-hd__links" aria-label="Main">
+      <a href="{{ base }}#tickets">Tickets</a>
+      <a href="{{ base }}#experience">Experience</a>
+      <a href="{{ base }}#info">Know before you go</a>
+      {%- if cart.item_count > 0 %}<a href="{{ routes.cart_url }}">Cart ({{ cart.item_count }})</a>{% endif -%}
+    </nav>
+    <a class="sira-hd__btn" href="{{ base }}#tickets">{{ section.settings.cta }}</a>
+  </div>
+</header>
+{% schema %}
+{
+  "name": "Sira header",
+  "class": "section-sira-header",
+  "enabled_on": { "groups": ["header"] },
+  "settings": [
+    { "type": "image_picker", "id": "logo", "label": "Logo" },
+    { "type": "range", "id": "logo_width", "label": "Logo width", "min": 50, "max": 300, "step": 10, "unit": "px", "default": 120 },
+    { "type": "checkbox", "id": "show_brand", "label": "Show brand name next to the logo", "default": true },
+    { "type": "text", "id": "brand", "label": "Brand name", "default": "The Sira Entertainments" },
+    { "type": "text", "id": "cta", "label": "Button label", "default": "Book now" }
+  ],
+  "presets": [ { "name": "Sira header" } ]
+}
+{% endschema %}
