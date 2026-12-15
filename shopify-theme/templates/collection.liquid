@@ -1,0 +1,13 @@
+<section class="band inner"><div class="wrap">
+  <h1>{{ collection.title }}</h1>
+  {%- paginate collection.products by 24 -%}
+  <div class="grid">
+    {%- for p in collection.products -%}
+      <a class="tk" href="{{ p.url }}" style="text-decoration:none;color:inherit"><h3>{{ p.title }}</h3><div class="price">{{ p.price | money_without_trailing_zeros }} <small>+ GST</small></div></a>
+    {%- else -%}
+      <p class="muted">No tickets here.</p>
+    {%- endfor -%}
+  </div>
+  {%- if paginate.pages > 1 %}{{ paginate | default_pagination }}{% endif -%}
+  {%- endpaginate -%}
+</div></section>

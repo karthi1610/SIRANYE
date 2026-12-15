@@ -1,0 +1,58 @@
+{%- comment -%} Sira footer: copyright line and payment logos. Styles are scoped to .sira-ft. {%- endcomment -%}
+<style>
+  .sira-ft{background:#0e0710;color:#c9b3b8;border-top:1px solid #ffffff14;font:14px/1.55 Jost,system-ui,sans-serif;letter-spacing:normal}
+  .sira-ft *{box-sizing:border-box}
+  .sira-ft__in{max-width:1240px;margin:0 auto;padding:clamp(28px,4vw,48px) max(5vw,16px);display:grid;gap:18px}
+  .sira-ft__row{display:flex;gap:12px 24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  .sira-ft a{color:#ffd98a}
+  .sira-ft__pay{display:flex;flex-wrap:wrap;gap:8px;align-items:center;list-style:none;margin:0;padding:0}
+  .sira-ft__pay svg{display:block;width:44px;height:28px}
+  .sira-ft__pay img{display:block;height:28px;width:auto;max-width:100%}
+  .sira-ft__chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;background:#fff;color:#1a1a1a;font-weight:600;font-size:12px;white-space:nowrap}
+  .sira-ft__copy{border-top:1px solid #ffffff14;padding-top:16px;text-align:center}
+  body:has(.sira-has-bar) .sira-ft,body.sira-has-bar .sira-ft{padding-bottom:84px}
+</style>
+<footer class="sira-ft">
+  <div class="sira-ft__in">
+    <div class="sira-ft__row">
+      <span>{{ section.settings.left }}</span>
+      <span>{{ section.settings.right }}</span>
+    </div>
+    <div class="sira-ft__row">
+      <span>{{ section.settings.pay_label }}</span>
+      <ul class="sira-ft__pay" role="list">
+        {%- if section.settings.payment_image != blank -%}
+          <li>{{ section.settings.payment_image | image_url: height: 84 | image_tag: alt: 'Accepted payment methods', loading: 'lazy' }}</li>
+        {%- endif -%}
+        {%- if section.settings.show_shopify_icons -%}
+          {%- for type in shop.enabled_payment_types -%}
+            <li>{{ type | payment_type_svg_tag }}</li>
+          {%- endfor -%}
+        {%- endif -%}
+        {%- assign extra = section.settings.extra_methods | split: ',' -%}
+        {%- for m in extra -%}
+          {%- assign m = m | strip -%}
+          {%- if m != blank %}<li><span class="sira-ft__chip">{{ m }}</span></li>{% endif -%}
+        {%- endfor -%}
+      </ul>
+    </div>
+    <div class="sira-ft__copy">© {{ 'now' | date: '%Y' }} {{ section.settings.company }}. All rights reserved.</div>
+  </div>
+</footer>
+{% schema %}
+{
+  "name": "Sira footer",
+  "class": "section-sira-footer",
+  "enabled_on": { "groups": ["footer"] },
+  "settings": [
+    { "type": "text", "id": "company", "label": "Company name for the copyright line", "default": "The Sira Entertainments" },
+    { "type": "text", "id": "left", "label": "Left text", "default": "Questions? Call 6380756553" },
+    { "type": "text", "id": "right", "label": "Right text", "default": "Tickets also on BookMyShow, District and Clubbin" },
+    { "type": "text", "id": "pay_label", "label": "Payments label", "default": "Secure payments by PayU" },
+    { "type": "checkbox", "id": "show_shopify_icons", "label": "Show card logos from Shopify", "info": "Shows the logos of the payment methods turned on in Settings > Payments.", "default": true },
+    { "type": "text", "id": "extra_methods", "label": "Extra payment methods (comma separated)", "default": "UPI, RuPay, Net Banking, Wallets" },
+    { "type": "image_picker", "id": "payment_image", "label": "Payment logos image (optional)", "info": "Upload your gateway's logo strip, for example the PayU badge." }
+  ],
+  "presets": [ { "name": "Sira footer" } ]
+}
+{% endschema %}

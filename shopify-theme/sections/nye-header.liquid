@@ -1,0 +1,26 @@
+{%- liquid
+  if template.name == 'index'
+    assign base = ''
+  else
+    assign base = routes.root_url
+  endif
+-%}
+<nav><div class="wrap">
+  <a class="brand" href="{{ routes.root_url }}">{{ section.settings.brand }}</a>
+  <div class="links">
+    <a href="{{ base }}#tickets">Tickets</a>
+    <a href="{{ base }}#experience">Experience</a>
+    <a href="{{ base }}#info">Know before you go</a>
+    {%- if cart.item_count > 0 %}<a href="{{ routes.cart_url }}">Cart ({{ cart.item_count }})</a>{% endif -%}
+  </div>
+  <a class="btn link" href="{{ base }}#tickets">{{ section.settings.cta }}</a>
+</div></nav>
+{% schema %}
+{
+  "name": "NYE header",
+  "settings": [
+    { "type": "text", "id": "brand", "label": "Brand name", "default": "The Sira Entertainments" },
+    { "type": "text", "id": "cta", "label": "Button label", "default": "Book now" }
+  ]
+}
+{% endschema %}

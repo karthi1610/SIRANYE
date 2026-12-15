@@ -1,0 +1,28 @@
+<section class="band" id="experience"><div class="wrap">
+  <h2>{{ section.settings.heading }}</h2>
+  <div class="two">
+    {%- for block in section.blocks -%}
+      <div class="card" {{ block.shopify_attributes }}><h3>{{ block.settings.title }}</h3>{{ block.settings.items }}</div>
+    {%- endfor -%}
+  </div>
+  {%- if section.settings.ceremony_title != blank -%}
+  <div class="ceremony"><h3>{{ section.settings.ceremony_title }}</h3><p>{{ section.settings.ceremony_text }}</p></div>
+  {%- endif -%}
+</div></section>
+{% schema %}
+{
+  "name": "NYE experience",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What the night holds" },
+    { "type": "text", "id": "ceremony_title", "label": "Ceremony title", "default": "The Lantern Wish Ceremony" },
+    { "type": "text", "id": "ceremony_text", "label": "Ceremony text", "default": "A collective wish for a brighter 2027." }
+  ],
+  "blocks": [
+    { "type": "card", "name": "Card", "settings": [
+      { "type": "text", "id": "title", "label": "Title", "default": "Card" },
+      { "type": "richtext", "id": "items", "label": "List", "default": "<ul><li>Item</li></ul>" }
+    ] }
+  ],
+  "presets": [ { "name": "NYE experience" } ]
+}
+{% endschema %}
