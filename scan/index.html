@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0e0710">
+<title>Euphoria NYE 2027 · Pass Scanner</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#0e0710;color:#f8ece4;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100%}
+  body{padding:16px 16px 40px;max-width:520px;margin:0 auto}
+  h1{font-family:Georgia,serif;color:#ffd98a;font-size:22px;text-align:center;letter-spacing:1px}
+  .sub{text-align:center;color:#c9b3b8;font-size:13px;margin:4px 0 14px}
+  .stats{display:flex;justify-content:center;gap:8px;margin-bottom:12px;font-size:14px;color:#c9b3b8}
+  .stats b{color:#ffd98a;font-size:18px}
+  .cam{position:relative;border:2px solid #f5b942;border-radius:18px;overflow:hidden;background:#1a0c19;aspect-ratio:1/1}
+  video{width:100%;height:100%;object-fit:cover;display:block}
+  .frame{position:absolute;inset:18%;border:3px dashed rgba(255,217,138,.8);border-radius:14px;pointer-events:none}
+  .placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#c9b3b8;font-size:15px}
+  button{font:inherit;border:0;border-radius:14px;padding:14px 18px;font-weight:700;font-size:17px;cursor:pointer}
+  .primary{width:100%;margin-top:12px;background:#f5b942;color:#14060f}
+  .ghost{background:#2a1427;color:#f8ece4;font-size:14px;padding:10px 14px}
+  .result{display:none;margin-top:14px;border-radius:18px;padding:18px;text-align:center}
+  .result.show{display:block}
+  .result .icon{font-size:46px;line-height:1}
+  .result .title{font-size:26px;font-weight:800;margin-top:6px;letter-spacing:1px}
+  .result .line{font-size:16px;margin-top:6px}
+  .result .big{font-size:22px;font-weight:700;margin-top:10px}
+  .ok{background:#0f5132;color:#eafff2}
+  .bad{background:#7a1020;color:#fff0f2}
+  .used{background:#8a5a00;color:#fff8e6}
+  .list{margin-top:22px}
+  .list h2{font-size:14px;letter-spacing:2px;color:#c9b3b8;font-weight:600;margin-bottom:8px}
+  .row{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#1a0c19;border-radius:10px;margin-bottom:6px;font-size:14px}
+  .row span:last-child{color:#c9b3b8;white-space:nowrap}
+  .tools{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .note{margin-top:18px;font-size:12px;color:#8f7b82;text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+  <h1>Euphoria NYE 2027</h1>
+  <div class="sub">Door pass scanner · The Sira Entertainments</div>
+  <div class="stats"><span>Checked in on this phone:</span><b id="count">0</b><span>passes ·</span><b id="guests">0</b><span>guests</span></div>
+
+  <div class="cam">
+    <video id="video" playsinline muted></video>
+    <div class="frame" id="frame" hidden></div>
+    <div class="placeholder" id="placeholder">Tap “Start scanning”, allow the camera, and hold the pass QR code inside the box.</div>
+  </div>
+  <button class="primary" id="startBtn">Start scanning</button>
+
+  <div class="result" id="result" role="status" aria-live="assertive">
+    <div class="icon" id="rIcon"></div>
+    <div class="title" id="rTitle"></div>
+    <div class="big" id="rName"></div>
+    <div class="line" id="rType"></div>
+    <div class="line" id="rId"></div>
+    <div class="line" id="rExtra"></div>
+  </div>
+
+  <div class="list">
+    <h2>RECENT CHECK-INS</h2>
+    <div id="recent"><div class="row"><span>No one checked in yet</span><span></span></div></div>
+  </div>
+
+  <div class="tools">
+    <button class="ghost" id="undoBtn">Undo last check-in</button>
+    <button class="ghost" id="exportBtn">Download check-in list</button>
+    <button class="ghost" id="clearBtn">Clear all check-ins</button>
+  </div>
+
+  <div class="note">Every real pass carries a secret signature. Passes that were edited or made up show as FAKE. Check-ins are saved on this phone, so use one phone for scanning at each entrance.</div>
+
+<canvas id="canvas" hidden></canvas>
+<script src="nacl-fast.min.js"></script>
+<script src="jsQR.js"></script>
+<script>
+(function(){
+  // Public key only. It can check signatures but cannot create them.
+  var PUBLIC_KEY = "FvchhljAHGrIa0cb1D2qFo1IjfBA2NsVnXO3mCevvwE=";
+  var TYPES = {
+    C:{name:"Couple Pass", admits:2},
+    S:{name:"Stag Pass", admits:1},
+    G:{name:"Single Girls Pass", admits:1},
+    R:{name:"Couple Pass with Room", admits:2}
+  };
+  var STORE = "sira-nye27-checkins-v1";
+  var REPEAT_WINDOW_MS = 60 * 1000;
+
+  var pub = b64ToBytes(PUBLIC_KEY);
+  var video = document.getElementById("video");
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d", {willReadFrequently:true});
+  var startBtn = document.getElementById("startBtn");
+  var stream = null, lastText = "", lastTextAt = 0;
+
+  function b64ToBytes(s){
+    s = s.replace(/-/g,"+").replace(/_/g,"/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function utf8(s){ return new TextEncoder().encode(s); }
+  function load(){ try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch(e){ return {}; } }
+  function save(d){ localStorage.setItem(STORE, JSON.stringify(d)); }
+  function fmtTime(t){ return new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
+
+  // QR format: SIRA1|<passId>|<typeCode>|<guestName>|<signature base64url>
+  // Signature is Ed25519 over everything before the last "|".
+  function verify(text){
+    if (typeof text !== "string" || text.indexOf("SIRA1|") !== 0) return {ok:false, reason:"This QR code is not a Sira pass."};
+    var cut = text.lastIndexOf("|");
+    var body = text.slice(0, cut), sigText = text.slice(cut+1);
+    var parts = body.split("|");
+    if (parts.length !== 4) return {ok:false, reason:"Pass data is damaged or edited."};
+    var sig;
+    try { sig = b64ToBytes(sigText); } catch(e){ return {ok:false, reason:"Signature is missing or edited."}; }
+    if (sig.length !== 64) return {ok:false, reason:"Signature is missing or edited."};
+    var good = false;
+    try { good = nacl.sign.detached.verify(utf8(body), sig, pub); } catch(e){ good = false; }
+    if (!good) return {ok:false, reason:"Signature does not match. This pass was edited or made up."};
+    var t = TYPES[parts[2]];
+    if (!t) return {ok:false, reason:"Unknown pass type."};
+    return {ok:true, id:parts[1], type:t, name:parts[3]};
+  }
+
+  function show(kind, icon, title, name, type, id, extra){
+    var r = document.getElementById("result");
+    r.className = "result show " + kind;
+    document.getElementById("rIcon").textContent = icon;
+    document.getElementById("rTitle").textContent = title;
+    document.getElementById("rName").textContent = name || "";
+    document.getElementById("rType").textContent = type || "";
+    document.getElementById("rId").textContent = id || "";
+    document.getElementById("rExtra").textContent = extra || "";
+    if (navigator.vibrate) navigator.vibrate(kind === "ok" ? 120 : [80,60,80,60,200]);
+    beep(kind === "ok");
+    r.scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+
+  var audioCtx = null;
+  function beep(good){
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = good ? 880 : 220; o.type = good ? "sine" : "square";
+      g.gain.value = 0.15; o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + (good ? 0.15 : 0.5));
+    } catch(e){}
+  }
+
+  function handle(text){
+    var v = verify(text);
+    if (!v.ok){ show("bad","❌","FAKE PASS","Do not admit", "", "", v.reason); return; }
+    var data = load(), now = Date.now(), prev = data[v.id];
+    var typeLine = v.type.name + " · Admit " + (v.type.admits === 1 ? "One" : "Two");
+    if (prev && now - prev.at > REPEAT_WINDOW_MS){
+      show("used","⚠️","ALREADY USED", v.name, typeLine, v.id, "Checked in at " + fmtTime(prev.at) + ". Do not admit again.");
+      return;
+    }
+    if (!prev){ data[v.id] = {at:now, name:v.name, type:v.type.name, admits:v.type.admits}; save(data); renderList(); }
+    show("ok","✅","VALID · LET IN", v.name, typeLine, v.id, prev ? "Checked in just now" : "Checked in at " + fmtTime(now));
+  }
+
+  function renderList(){
+    var data = load(), ids = Object.keys(data).sort(function(a,b){ return data[b].at - data[a].at; });
+    var guests = 0; ids.forEach(function(k){ guests += data[k].admits || 0; });
+    document.getElementById("count").textContent = ids.length;
+    document.getElementById("guests").textContent = guests;
+    var box = document.getElementById("recent");
+    box.textContent = "";
+    if (!ids.length){
+      var e = document.createElement("div"); e.className = "row";
+      var s = document.createElement("span"); s.textContent = "No one checked in yet"; e.appendChild(s); box.appendChild(e); return;
+    }
+    ids.slice(0, 15).forEach(function(k){
+      var d = data[k], row = document.createElement("div"); row.className = "row";
+      var a = document.createElement("span"); a.textContent = d.name + " · " + d.type + " (" + k + ")";
+      var b = document.createElement("span"); b.textContent = fmtTime(d.at);
+      row.appendChild(a); row.appendChild(b); box.appendChild(row);
+    });
+  }
+
+  function tick(){
+    if (!stream) return;
+    if (video.readyState === video.HAVE_ENOUGH_DATA){
+      var w = video.videoWidth, h = video.videoHeight, scale = Math.min(1, 720 / Math.max(w, h));
+      canvas.width = Math.round(w*scale); canvas.height = Math.round(h*scale);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var code = jsQR(img.data, img.width, img.height, {inversionAttempts:"dontInvert"});
+      if (code && code.data){
+        var now = Date.now();
+        // Ignore the same code held in front of the camera; rescan after 4 s.
+        if (code.data !== lastText || now - lastTextAt > 4000){ lastText = code.data; handle(code.data); }
+        lastTextAt = now;
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function start(){
+    if (stream){ stop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      show("bad","📷","NO CAMERA","", "", "", "This browser can't use the camera. Open this page in Chrome or Safari."); return;
+    }
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}, audio:false}).then(function(s){
+      stream = s; video.srcObject = s; video.play();
+      document.getElementById("placeholder").hidden = true;
+      document.getElementById("frame").hidden = false;
+      startBtn.textContent = "Stop camera";
+      requestAnimationFrame(tick);
+    }).catch(function(){
+      show("bad","📷","CAMERA BLOCKED","", "", "", "Allow camera access for this site in your browser settings, then try again.");
+    });
+  }
+  function stop(){
+    if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); }
+    stream = null; video.srcObject = null;
+    document.getElementById("placeholder").hidden = false;
+    document.getElementById("frame").hidden = true;
+    startBtn.textContent = "Start scanning";
+  }
+
+  // Two-tap confirm buttons (no pop-up dialogs).
+  function twoTap(btn, label, action){
+    var armed = false, timer = null;
+    btn.addEventListener("click", function(){
+      if (!armed){ armed = true; btn.textContent = "Tap again to confirm"; timer = setTimeout(function(){ armed = false; btn.textContent = label; }, 3000); return; }
+      clearTimeout(timer); armed = false; btn.textContent = label; action();
+    });
+  }
+  twoTap(document.getElementById("undoBtn"), "Undo last check-in", function(){
+    var data = load(), ids = Object.keys(data).sort(function(a,b){ return data[b].at - data[a].at; });
+    if (ids.length){ delete data[ids[0]]; save(data); renderList(); }
+  });
+  twoTap(document.getElementById("clearBtn"), "Clear all check-ins", function(){ save({}); renderList(); });
+  document.getElementById("exportBtn").addEventListener("click", function(){
+    var data = load(), lines = ["Pass ID,Guest,Pass type,Guests,Checked in"];
+    Object.keys(data).forEach(function(k){
+      var d = data[k];
+      lines.push([k, d.name, d.type, d.admits, new Date(d.at).toLocaleString()].map(function(x){ return '"' + String(x).replace(/"/g,'""') + '"'; }).join(","));
+    });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/csv"}));
+    a.download = "nye27-checkins.csv"; a.click();
+  });
+
+  startBtn.addEventListener("click", start);
+  window.__siraHandle = handle; // used by automated tests
+  renderList();
+})();
+</script>
+</body>
+</html>
