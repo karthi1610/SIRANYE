@@ -121,9 +121,13 @@
     var good = false;
     try { good = nacl.sign.detached.verify(utf8(body), sig, pub); } catch(e){ good = false; }
     if (!good) return {ok:false, reason:"Signature does not match. This pass was edited or made up."};
-    var t = TYPES[parts[2]];
-    if (!t) return {ok:false, reason:"Unknown pass type."};
-    return {ok:true, id:parts[1], type:t, name:parts[3]};
+    // Type code is a letter, optionally followed by the number of guests for a group pass (e.g. G3).
+    var m = /^([A-Z])([0-9]{1,2})?$/.exec(parts[2]);
+    var base = m && TYPES[m[1]];
+    if (!base) return {ok:false, reason:"Unknown pass type."};
+    var admits = m[2] ? parseInt(m[2], 10) : base.admits;
+    if (!(admits >= 1)) return {ok:false, reason:"Unknown pass type."};
+    return {ok:true, id:parts[1], type:{name:base.name, admits:admits}, name:parts[3]};
   }
 
   function show(kind, icon, title, name, type, id, extra){
@@ -155,7 +159,8 @@
     var v = verify(text);
     if (!v.ok){ show("bad","❌","FAKE PASS","Do not admit", "", "", v.reason); return; }
     var data = load(), now = Date.now(), prev = data[v.id];
-    var typeLine = v.type.name + " · Admit " + (v.type.admits === 1 ? "One" : "Two");
+    var WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+    var typeLine = v.type.name + " · Admit " + (WORDS[v.type.admits] || v.type.admits);
     if (prev && now - prev.at > REPEAT_WINDOW_MS){
       show("used","⚠️","ALREADY USED", v.name, typeLine, v.id, "Checked in at " + fmtTime(prev.at) + ". Do not admit again.");
       return;
