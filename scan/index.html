@@ -30,6 +30,13 @@
   .ok{background:#0f5132;color:#eafff2}
   .bad{background:#7a1020;color:#fff0f2}
   .used{background:#8a5a00;color:#fff8e6}
+  .flag{display:none;margin-top:14px;border-radius:14px;padding:12px 10px;background:#fff;color:#14060f}
+  .flag.show{display:block}
+  .nodrinks{background:#ffe14d;color:#3a0010;font-size:26px;font-weight:900;letter-spacing:1px;border:4px solid #3a0010}
+  .due{background:#fff;color:#7a1020;border:4px solid #ff4f93}
+  .due .dueLbl{font-size:14px;font-weight:800;letter-spacing:2px;color:#7a1020}
+  .due .dueAmt{font-size:46px;font-weight:900;line-height:1.1;margin-top:2px}
+  .due .dueSmall{font-size:14px;color:#4a2a3f;margin-top:4px}
   .list{margin-top:22px}
   .list h2{font-size:14px;letter-spacing:2px;color:#c9b3b8;font-weight:600;margin-bottom:8px}
   .row{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;background:#1a0c19;border-radius:10px;margin-bottom:6px;font-size:14px}
@@ -57,6 +64,12 @@
     <div class="line" id="rType"></div>
     <div class="line" id="rId"></div>
     <div class="line" id="rExtra"></div>
+    <div class="flag nodrinks" id="rNoDrinks">🚫 NO DRINKS PASS</div>
+    <div class="flag due" id="rDue">
+      <div class="dueLbl">BALANCE TO COLLECT</div>
+      <div class="dueAmt" id="rDueAmt"></div>
+      <div class="dueSmall" id="rDueSmall"></div>
+    </div>
   </div>
 
   <div class="list">
@@ -107,14 +120,15 @@
   function save(d){ localStorage.setItem(STORE, JSON.stringify(d)); }
   function fmtTime(t){ return new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); }
 
-  // QR format: SIRA1|<passId>|<typeCode>|<guestName>|<signature base64url>
-  // Signature is Ed25519 over everything before the last "|".
+  // QR format: SIRA1|<passId>|<typeCode>|<guestName>[|<options>]|<signature base64url>
+  // Options (optional, comma separated): ND = no drinks, T=<total rupees>, A=<advance paid rupees>.
+  // Signature is Ed25519 over everything before the last "|", so options can't be edited either.
   function verify(text){
     if (typeof text !== "string" || text.indexOf("SIRA1|") !== 0) return {ok:false, reason:"This QR code is not a Sira pass."};
     var cut = text.lastIndexOf("|");
     var body = text.slice(0, cut), sigText = text.slice(cut+1);
     var parts = body.split("|");
-    if (parts.length !== 4) return {ok:false, reason:"Pass data is damaged or edited."};
+    if (parts.length !== 4 && parts.length !== 5) return {ok:false, reason:"Pass data is damaged or edited."};
     var sig;
     try { sig = b64ToBytes(sigText); } catch(e){ return {ok:false, reason:"Signature is missing or edited."}; }
     if (sig.length !== 64) return {ok:false, reason:"Signature is missing or edited."};
@@ -127,10 +141,36 @@
     if (!base) return {ok:false, reason:"Unknown pass type."};
     var admits = m[2] ? parseInt(m[2], 10) : base.admits;
     if (!(admits >= 1)) return {ok:false, reason:"Unknown pass type."};
-    return {ok:true, id:parts[1], type:{name:base.name, admits:admits}, name:parts[3]};
+    var opts = {noDrinks:false, total:null, advance:null};
+    if (parts.length === 5){
+      var bad = false;
+      parts[4].split(",").forEach(function(o){
+        var mm;
+        if (o === "ND") opts.noDrinks = true;
+        else if ((mm = /^T=([0-9]{1,7})$/.exec(o))) opts.total = parseInt(mm[1], 10);
+        else if ((mm = /^A=([0-9]{1,7})$/.exec(o))) opts.advance = parseInt(mm[1], 10);
+        else if (o !== "") bad = true;
+      });
+      if (bad) return {ok:false, reason:"Unknown pass option."};
+      if ((opts.total === null) !== (opts.advance === null)) return {ok:false, reason:"Pass payment details are incomplete."};
+    }
+    return {ok:true, id:parts[1], type:{name:base.name, admits:admits}, name:parts[3], opts:opts};
   }
 
-  function show(kind, icon, title, name, type, id, extra){
+  function rupees(n){ return "₹" + Number(n).toLocaleString("en-IN"); }
+  function balanceOf(o){ return o && o.total !== null ? Math.max(0, o.total - o.advance) : null; }
+  function showFlags(o){
+    document.getElementById("rNoDrinks").className = "flag nodrinks" + (o && o.noDrinks ? " show" : "");
+    var bal = balanceOf(o), due = document.getElementById("rDue");
+    due.className = "flag due" + (bal !== null ? " show" : "");
+    if (bal !== null){
+      document.getElementById("rDueAmt").textContent = bal > 0 ? rupees(bal) : "FULLY PAID";
+      document.getElementById("rDueSmall").textContent = "Total " + rupees(o.total) + " · Advance paid " + rupees(o.advance);
+    }
+  }
+
+  function show(kind, icon, title, name, type, id, extra, opts){
+    showFlags(opts);
     var r = document.getElementById("result");
     r.className = "result show " + kind;
     document.getElementById("rIcon").textContent = icon;
@@ -157,16 +197,22 @@
 
   function handle(text){
     var v = verify(text);
-    if (!v.ok){ show("bad","❌","FAKE PASS","Do not admit", "", "", v.reason); return; }
+    if (!v.ok){ show("bad","❌","FAKE PASS","Do not admit", "", "", v.reason, null); return; }
     var data = load(), now = Date.now(), prev = data[v.id];
     var WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
     var typeLine = v.type.name + " · Admit " + (WORDS[v.type.admits] || v.type.admits);
     if (prev && now - prev.at > REPEAT_WINDOW_MS){
-      show("used","⚠️","ALREADY USED", v.name, typeLine, v.id, "Checked in at " + fmtTime(prev.at) + ". Do not admit again.");
+      show("used","⚠️","ALREADY USED", v.name, typeLine, v.id, "Checked in at " + fmtTime(prev.at) + ". Do not admit again.", v.opts);
       return;
     }
-    if (!prev){ data[v.id] = {at:now, name:v.name, type:v.type.name, admits:v.type.admits}; save(data); renderList(); }
-    show("ok","✅","VALID · LET IN", v.name, typeLine, v.id, prev ? "Checked in just now" : "Checked in at " + fmtTime(now));
+    var bal = balanceOf(v.opts);
+    if (!prev){
+      data[v.id] = {at:now, name:v.name, type:v.type.name, admits:v.type.admits, noDrinks:v.opts.noDrinks,
+                    total:v.opts.total, advance:v.opts.advance, balance:bal};
+      save(data); renderList();
+    }
+    var title = bal ? "VALID · COLLECT BALANCE" : "VALID · LET IN";
+    show("ok","✅",title, v.name, typeLine, v.id, prev ? "Checked in just now" : "Checked in at " + fmtTime(now), v.opts);
   }
 
   function renderList(){
@@ -182,7 +228,7 @@
     }
     ids.slice(0, 15).forEach(function(k){
       var d = data[k], row = document.createElement("div"); row.className = "row";
-      var a = document.createElement("span"); a.textContent = d.name + " · " + d.type + " (" + k + ")";
+      var a = document.createElement("span"); a.textContent = d.name + " · " + d.type + " (" + k + ")" + (d.noDrinks ? " · No drinks" : "") + (d.balance ? " · Due " + rupees(d.balance) : "");
       var b = document.createElement("span"); b.textContent = fmtTime(d.at);
       row.appendChild(a); row.appendChild(b); box.appendChild(row);
     });
@@ -243,10 +289,12 @@
   });
   twoTap(document.getElementById("clearBtn"), "Clear all check-ins", function(){ save({}); renderList(); });
   document.getElementById("exportBtn").addEventListener("click", function(){
-    var data = load(), lines = ["Pass ID,Guest,Pass type,Guests,Checked in"];
+    var data = load(), lines = ["Pass ID,Guest,Pass type,Guests,Drinks,Total,Advance paid,Balance due,Checked in"];
     Object.keys(data).forEach(function(k){
       var d = data[k];
-      lines.push([k, d.name, d.type, d.admits, new Date(d.at).toLocaleString()].map(function(x){ return '"' + String(x).replace(/"/g,'""') + '"'; }).join(","));
+      lines.push([k, d.name, d.type, d.admits, d.noDrinks ? "No drinks" : "Yes",
+                 d.total == null ? "" : d.total, d.advance == null ? "" : d.advance, d.balance == null ? "" : d.balance,
+                 new Date(d.at).toLocaleString()].map(function(x){ return '"' + String(x).replace(/"/g,'""') + '"'; }).join(","));
     });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/csv"}));
